@@ -64,11 +64,12 @@ class AllegroOfferExportTest {
                                     List<String> safetyProducerIds) {
         when(restApi.fetchWithAuthRetry(eq("/sale/products"), anyMap(), eq(AllegroProductsResponse.class)))
                 .thenReturn(new AllegroProductsResponse(List.of(
-                        new AllegroProductsResponse.CatalogProduct(productId, null, null, null, null))));
+                        new AllegroProductsResponse.CatalogProduct(productId, null, null, null, null, null))));
         when(restApi.fetchWithAuthRetry(eq("/sale/products/" + productId), anyMap(),
                 eq(AllegroProductsResponse.CatalogProduct.class)))
                 .thenReturn(new AllegroProductsResponse.CatalogProduct(
                         productId,
+                        null,
                         categoryId == null ? null : new AllegroProductsResponse.Category(categoryId),
                         parameterIds.stream().map(id -> new AllegroProductsResponse.Parameter(id, List.of("x"))).toList(),
                         imageUrls.stream().map(AllegroProductsResponse.Image::new).toList(),

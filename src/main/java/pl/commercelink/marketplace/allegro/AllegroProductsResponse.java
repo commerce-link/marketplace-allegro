@@ -9,10 +9,6 @@ record AllegroProductsResponse(List<CatalogProduct> products) {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record CatalogProduct(String id, String name, Category category, List<Parameter> parameters, List<Image> images, ProductSafety productSafety) {
-
-        CatalogProduct(String id, Category category, List<Parameter> parameters, List<Image> images, ProductSafety productSafety) {
-            this(id, null, category, parameters, images, productSafety);
-        }
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
