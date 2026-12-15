@@ -78,7 +78,7 @@ class AllegroCatalog implements MarketplaceCatalog {
 
     private static ProductParameter toProductParameter(AllegroCategoryParametersResponse.CategoryParameter parameter) {
         List<DictionaryValue> values = parameter.dictionary() == null ? List.of()
-                : parameter.dictionary().stream().map(e -> new DictionaryValue(e.id(), e.value())).toList();
+                : parameter.dictionary().stream().map(entry -> new DictionaryValue(entry.id(), entry.value())).toList();
         var restrictions = parameter.restrictions();
         return new ProductParameter(parameter.id(), parameter.name(), type(parameter.type()),
                 parameter.requiredForProduct(), parameter.unit(), values,
@@ -88,9 +88,12 @@ class AllegroCatalog implements MarketplaceCatalog {
     }
 
     private static ProductParameter.Type type(String allegroType) {
+        if (allegroType == null) {
+            throw new IllegalStateException("Unknown Allegro parameter type: null");
+        }
         try {
             return ProductParameter.Type.valueOf(allegroType.toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException | NullPointerException e) {
+        } catch (IllegalArgumentException e) {
             throw new IllegalStateException("Unknown Allegro parameter type: " + allegroType);
         }
     }
