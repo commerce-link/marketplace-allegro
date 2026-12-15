@@ -21,8 +21,9 @@ import java.util.function.Supplier;
 class AllegroCatalog implements MarketplaceCatalog {
 
     // Measured in the sandbox on 2026-12-14; the Allegro API does not publish these limits
+    private static final int MAX_NAME_LENGTH = 75;
     private static final ContentRules CONTENT_RULES = new ContentRules(
-            400, AllegroOfferExport.MAX_OFFER_IMAGES, 75, Set.of("h1", "h2", "p", "ul", "ol", "li", "b"));
+            400, AllegroOfferExport.MAX_OFFER_IMAGES, MAX_NAME_LENGTH, Set.of("h1", "h2", "p", "ul", "ol", "li", "b"));
 
     private final RestApiWithRetry restApi;
     private final AllegroCatalogProducts products;
@@ -41,7 +42,7 @@ class AllegroCatalog implements MarketplaceCatalog {
     @Override
     public List<CategorySuggestion> suggestCategories(String productName) {
         AllegroMatchingCategoriesResponse response = call(() -> restApi.fetchWithAuthRetry(
-                "/sale/matching-categories", Map.of("name", productName), AllegroMatchingCategoriesResponse.class));
+                "/sale/matching-categories", Map.of("name", truncated(productName)), AllegroMatchingCategoriesResponse.class));
         if (response.matchingCategories() == null) {
             return List.of();
         }
@@ -66,6 +67,11 @@ class AllegroCatalog implements MarketplaceCatalog {
     @Override
     public ContentRules contentRules() {
         return CONTENT_RULES;
+    }
+
+    // Longer names are not rejected: /sale/matching-categories answers 200 with no categories at all
+    private static String truncated(String productName) {
+        return productName.length() <= MAX_NAME_LENGTH ? productName : productName.substring(0, MAX_NAME_LENGTH);
     }
 
     private static String path(AllegroMatchingCategoriesResponse.MatchingCategory leaf) {

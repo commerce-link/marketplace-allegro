@@ -113,6 +113,24 @@ class AllegroCatalogTest {
     }
 
     @Test
+    void truncatesLongNameToAllegroLimit() throws Exception {
+        // given
+        String longName = "x".repeat(76) + " tail";
+        when(restApi.fetchWithAuthRetry(eq("/sale/matching-categories"), anyMap(),
+                eq(AllegroMatchingCategoriesResponse.class)))
+                .thenReturn(objectMapper.readValue("{\"matchingCategories\":[]}", AllegroMatchingCategoriesResponse.class));
+
+        // when
+        new AllegroCatalog(restApi).suggestCategories(longName);
+
+        // then
+        ArgumentCaptor<Map<String, String>> params = ArgumentCaptor.forClass(Map.class);
+        verify(restApi).fetchWithAuthRetry(eq("/sale/matching-categories"), params.capture(),
+                eq(AllegroMatchingCategoriesResponse.class));
+        assertEquals(Map.of("name", "x".repeat(75)), params.getValue());
+    }
+
+    @Test
     void keepsOnlyParametersDescribingTheProduct() throws Exception {
         // given
         stubParameters("""
