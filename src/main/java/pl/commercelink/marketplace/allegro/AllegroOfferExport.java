@@ -21,7 +21,7 @@ class AllegroOfferExport {
     private static final String STATUS_ENDED = "ENDED";
     private static final String PARAM_MANUFACTURER_CODE = "224017";
     private static final String PARAM_MODEL = "237206";
-    private static final int MAX_OFFER_IMAGES = 16;
+    static final int MAX_OFFER_IMAGES = 16;
 
     private final RestApiWithRetry restApi;
     private final AllegroCatalogProducts catalogProducts;

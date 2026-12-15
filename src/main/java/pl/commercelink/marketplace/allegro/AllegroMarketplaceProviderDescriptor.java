@@ -33,6 +33,11 @@ public class AllegroMarketplaceProviderDescriptor implements MarketplaceProvider
     }
 
     @Override
+    public boolean supportsCatalog() {
+        return true;
+    }
+
+    @Override
     public String displayName() {
         return "Allegro";
     }

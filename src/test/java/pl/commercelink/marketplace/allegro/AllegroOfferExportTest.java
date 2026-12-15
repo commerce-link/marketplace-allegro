@@ -82,7 +82,8 @@ class AllegroOfferExportTest {
                 eq(AllegroCategoryParametersResponse.class)))
                 .thenReturn(new AllegroCategoryParametersResponse(
                         java.util.Arrays.stream(parameterIds)
-                                .map(AllegroCategoryParametersResponse.CategoryParameter::new)
+                                .map(id -> new AllegroCategoryParametersResponse.CategoryParameter(
+                                        id, null, null, false, null, null, null, null))
                                 .toList()));
     }
 
