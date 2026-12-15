@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import pl.commercelink.marketplace.api.CatalogProduct;
@@ -59,6 +60,9 @@ class AllegroCatalogTest {
              "restrictions":{"min":0,"max":10000,"range":false}}
             """;
 
+    @Captor
+    private ArgumentCaptor<Map<String, String>> params;
+
     @Test
     void findsCatalogProductByEan() throws Exception {
         // given
@@ -106,7 +110,6 @@ class AllegroCatalogTest {
         // then
         assertEquals(List.of(new CategorySuggestion("259437",
                 "Elektronika > Komputery > Podzespoły komputerowe > Zasilacze")), result);
-        ArgumentCaptor<Map<String, String>> params = ArgumentCaptor.forClass(Map.class);
         verify(restApi).fetchWithAuthRetry(eq("/sale/matching-categories"), params.capture(),
                 eq(AllegroMatchingCategoriesResponse.class));
         assertEquals(Map.of("name", "Zasilacz Corsair RM650e"), params.getValue());
@@ -124,7 +127,6 @@ class AllegroCatalogTest {
         new AllegroCatalog(restApi).suggestCategories(longName);
 
         // then
-        ArgumentCaptor<Map<String, String>> params = ArgumentCaptor.forClass(Map.class);
         verify(restApi).fetchWithAuthRetry(eq("/sale/matching-categories"), params.capture(),
                 eq(AllegroMatchingCategoriesResponse.class));
         assertEquals(Map.of("name", "x".repeat(75)), params.getValue());

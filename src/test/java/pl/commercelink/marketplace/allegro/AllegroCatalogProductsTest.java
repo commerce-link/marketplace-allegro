@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import pl.commercelink.rest.client.RestApiWithRetry;
@@ -28,8 +29,10 @@ class AllegroCatalogProductsTest {
                 .thenReturn(objectMapper.readValue(json, AllegroProductsResponse.class));
     }
 
+    @Captor
+    private ArgumentCaptor<Map<String, String>> params;
+
     @Test
-    @SuppressWarnings("unchecked")
     void searchReturnsFirstProductForEan() throws Exception {
         // given
         stubSearch("""
@@ -42,7 +45,6 @@ class AllegroCatalogProductsTest {
                 new AllegroCatalogProducts(restApi).search("2000000000015");
 
         // then
-        ArgumentCaptor<Map<String, String>> params = ArgumentCaptor.forClass(Map.class);
         verify(restApi).fetchWithAuthRetry(eq("/sale/products"), params.capture(), eq(AllegroProductsResponse.class));
         assertEquals(Map.of("phrase", "2000000000015", "mode", "GTIN", "language", "pl-PL"), params.getValue());
         assertTrue(result.isPresent());
