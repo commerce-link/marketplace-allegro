@@ -157,6 +157,20 @@ class AllegroMarketplaceProviderDescriptorTest {
     }
 
     @Test
+    void advertisesCatalog() {
+        // given
+        AllegroMarketplaceProviderDescriptor descriptor = new AllegroMarketplaceProviderDescriptor();
+        RestApiWithRetry restApi = mock(RestApiWithRetry.class);
+
+        // when
+        MarketplaceProvider provider = descriptor.create(Map.of(), Map.of("restApi", restApi));
+
+        // then
+        assertTrue(descriptor.supportsCatalog());
+        assertTrue(provider.catalog().isPresent());
+    }
+
+    @Test
     void providerExposesOfferListing() {
         // given
         AllegroMarketplaceProviderDescriptor descriptor = new AllegroMarketplaceProviderDescriptor();

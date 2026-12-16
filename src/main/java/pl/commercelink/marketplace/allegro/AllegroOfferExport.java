@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -20,12 +21,14 @@ class AllegroOfferExport {
     private static final String STATUS_ENDED = "ENDED";
     private static final String PARAM_MANUFACTURER_CODE = "224017";
     private static final String PARAM_MODEL = "237206";
-    private static final int MAX_OFFER_IMAGES = 16;
+    static final int MAX_OFFER_IMAGES = 16;
 
     private final RestApiWithRetry restApi;
+    private final AllegroCatalogProducts catalogProducts;
 
     AllegroOfferExport(RestApiWithRetry restApi) {
         this.restApi = restApi;
+        this.catalogProducts = new AllegroCatalogProducts(restApi);
     }
 
     void export(List<MarketplaceOffer> toPublish, List<MarketplaceOffer> toRemove,
@@ -92,11 +95,12 @@ class AllegroOfferExport {
             reject(offer.productId(), AllegroRejection.noShippingRates(), report);
             return;
         }
-        AllegroProductsResponse.CatalogProduct product = findCatalogProduct(offer.ean());
-        if (product == null) {
+        Optional<AllegroProductsResponse.CatalogProduct> found = catalogProducts.search(offer.ean());
+        if (found.isEmpty()) {
             reject(offer.productId(), AllegroRejection.eanNotInCatalog(offer.ean()), report);
             return;
         }
+        AllegroProductsResponse.CatalogProduct product = catalogProducts.details(found.get().id());
         List<String> images = product.images() == null ? List.of()
                 : product.images().stream().map(AllegroProductsResponse.Image::url).limit(MAX_OFFER_IMAGES).toList();
         if (images.isEmpty()) {
@@ -130,20 +134,6 @@ class AllegroOfferExport {
         return gpsr.responsibleProducerId(offer.brand())
                 .map(id -> new AllegroOfferRequest.ResponsibleProducer("ID", id))
                 .orElse(null);
-    }
-
-    private AllegroProductsResponse.CatalogProduct findCatalogProduct(String ean) {
-        Map<String, String> params = new HashMap<>();
-        params.put("phrase", ean);
-        params.put("mode", "GTIN");
-        params.put("language", "pl-PL");
-        AllegroProductsResponse response =
-                restApi.fetchWithAuthRetry("/sale/products", params, AllegroProductsResponse.class);
-        if (response.products() == null || response.products().isEmpty()) {
-            return null;
-        }
-        return restApi.fetchWithAuthRetry("/sale/products/" + response.products().get(0).id(),
-                Map.of(), AllegroProductsResponse.CatalogProduct.class);
     }
 
     private List<AllegroOfferRequest.OfferParameter> missingRequiredParameters(

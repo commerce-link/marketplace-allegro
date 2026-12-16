@@ -26,6 +26,22 @@ plus one detail request per listed offer, issued sequentially. On HTTP 429 the l
 limit with a fixed 60 s retry delay, because rest-client exposes no response headers. Offers whose
 details return 404 are skipped.
 
+## Product catalog (read-only)
+
+`catalog()` returns `AllegroCatalog` (`MarketplaceCatalog`): `findByEan` (`GET /sale/products`, GTIN search),
+`suggestCategories` (`GET /sale/matching-categories`) and `productParameters`
+(`GET /sale/categories/{id}/parameters`, only parameters that describe the product, with their
+`requiredForProduct` flag). `contentRules()` holds limits measured in the sandbox (name 75 characters, offer
+images, 400 px minimum longer image side, allowed description tags). Names longer than 75 characters are
+truncated before the category lookup, because Allegro answers such requests with `200` and an empty list instead of an error.
+`productContent()` is not implemented.
+
+Sandbox smoke test (access token only; it never touches the refresh token kept by `auth.py`):
+
+```
+ALLEGRO_ACCESS_TOKEN=<sandbox access token> mvn test -Dtest=AllegroCatalogSandboxSmokeTest -Dallegro.sandbox.smoke=true
+```
+
 ## Integration configuration (in-dashboard device flow)
 
 Every store (client) uses its **own Allegro application**:
