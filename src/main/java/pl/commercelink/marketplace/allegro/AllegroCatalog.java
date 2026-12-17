@@ -90,7 +90,10 @@ class AllegroCatalog implements MarketplaceCatalog {
                 parameter.requiredForProduct(), parameter.unit(), values,
                 parameter.options().customValuesEnabled(),
                 restrictions == null ? null : restrictions.min(),
-                restrictions == null ? null : restrictions.max());
+                restrictions == null ? null : restrictions.max(),
+                restrictions != null && restrictions.multipleChoices(),
+                restrictions == null ? null : restrictions.maxLength(),
+                restrictions == null ? null : restrictions.precision());
     }
 
     private static ProductParameter.Type type(String allegroType) {

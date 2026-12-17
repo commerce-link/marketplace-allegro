@@ -215,6 +215,71 @@ class AllegroCatalogTest {
     }
 
     @Test
+    void readsMultipleChoices() throws Exception {
+        // given
+        String json = """
+                {"id":"1","name":"Parametr","type":"string","requiredForProduct":false,
+                 "options":{"describesProduct":true,"customValuesEnabled":false},
+                 "restrictions":{"multipleChoices":true}}
+                """;
+
+        // when
+        ProductParameter parameter = onlyParameter(json);
+
+        // then
+        assertTrue(parameter.multipleChoices());
+    }
+
+    @Test
+    void readsMaxLength() throws Exception {
+        // given
+        String json = """
+                {"id":"1","name":"Parametr","type":"string","requiredForProduct":false,
+                 "options":{"describesProduct":true,"customValuesEnabled":false},
+                 "restrictions":{"maxLength":50}}
+                """;
+
+        // when
+        ProductParameter parameter = onlyParameter(json);
+
+        // then
+        assertEquals(50, parameter.maxLength());
+    }
+
+    @Test
+    void readsPrecision() throws Exception {
+        // given
+        String json = """
+                {"id":"1","name":"Parametr","type":"string","requiredForProduct":false,
+                 "options":{"describesProduct":true,"customValuesEnabled":false},
+                 "restrictions":{"precision":2}}
+                """;
+
+        // when
+        ProductParameter parameter = onlyParameter(json);
+
+        // then
+        assertEquals(2, parameter.precision());
+    }
+
+    @Test
+    void parameterWithoutRestrictionsHasNoLimits() throws Exception {
+        // given
+        String json = """
+                {"id":"1","name":"Parametr","type":"string","requiredForProduct":false,
+                 "options":{"describesProduct":true,"customValuesEnabled":false}}
+                """;
+
+        // when
+        ProductParameter parameter = onlyParameter(json);
+
+        // then
+        assertFalse(parameter.multipleChoices());
+        assertNull(parameter.maxLength());
+        assertNull(parameter.precision());
+    }
+
+    @Test
     void unknownParameterTypeFailsLoudly() throws Exception {
         // given
         stubParameters("""

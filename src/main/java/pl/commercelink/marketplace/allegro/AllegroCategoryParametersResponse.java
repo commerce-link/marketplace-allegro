@@ -22,6 +22,6 @@ record AllegroCategoryParametersResponse(List<CategoryParameter> parameters) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record Restrictions(BigDecimal min, BigDecimal max) {
+    record Restrictions(BigDecimal min, BigDecimal max, boolean multipleChoices, Integer maxLength, Integer precision) {
     }
 }
