@@ -133,7 +133,7 @@ class AllegroProductCreationTest {
         // when
         ProductSubmission result = creation().submit(draft("<p>Opis</p>"));
 
-        // then
+        // then: the id comes from the 409, not from the follow-up body (which carries CREATED_ID)
         assertEquals(new ProductSubmission.Duplicate(DUPLICATE_ID, List.of("5900975365096")), result);
     }
 
@@ -287,5 +287,58 @@ class AllegroProductCreationTest {
 
         // when / then
         assertThrows(MarketplaceRateLimitedException.class, () -> creation().status("p"));
+    }
+
+    @Test
+    void submitRethrowsConflictWithoutExistingProductId() {
+        // given
+        whenSubmitThrows(409, "{\"errors\":[{\"code\":\"ProductDuplicate\",\"metadata\":{}}]}");
+
+        // when / then
+        assertEquals(409, assertThrows(HttpClientException.class, () -> creation().submit(draft("<p>Opis</p>"))).getStatusCode());
+    }
+
+    @Test
+    void submitKeepsUnparsableValidationBodyAsRejectedMessage() {
+        // given
+        whenSubmitThrows(422, "<html>gateway said no</html>");
+
+        // when
+        ProductSubmission result = creation().submit(draft("<p>Opis</p>"));
+
+        // then
+        assertEquals(new ProductSubmission.Rejected(List.of("<html>gateway said no</html>")), result);
+    }
+
+    @Test
+    void submitReportsHttpStatusWhenValidationBodyIsNull() {
+        // given
+        whenSubmitThrows(422, null);
+
+        // when
+        ProductSubmission result = creation().submit(draft("<p>Opis</p>"));
+
+        // then
+        assertEquals(new ProductSubmission.Rejected(List.of("HTTP 422")), result);
+    }
+
+    @Test
+    void submitPropagatesUnauthorized() {
+        // given
+        whenSubmitThrows(401, "expired");
+
+        // when / then
+        assertEquals(401, assertThrows(HttpClientException.class, () -> creation().submit(draft("<p>Opis</p>"))).getStatusCode());
+    }
+
+    @Test
+    void submitThrowsRateLimitedWhenDuplicateLookupIsThrottled() throws Exception {
+        // given
+        whenSubmitThrows(409, fixture("duplicate"));
+        when(restApi.fetchWithAuthRetry("/sale/products/" + DUPLICATE_ID, Map.of(), AllegroProductResponse.class))
+                .thenThrow(new HttpClientException(429, "too many requests"));
+
+        // when / then
+        assertThrows(MarketplaceRateLimitedException.class, () -> creation().submit(draft("<p>Opis</p>")));
     }
 }

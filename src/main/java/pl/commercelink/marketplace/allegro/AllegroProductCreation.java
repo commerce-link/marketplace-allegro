@@ -97,8 +97,17 @@ class AllegroProductCreation implements MarketplaceProductCreation {
         if (existingId == null) {
             throw conflict;
         }
-        AllegroProductResponse existing = restApi.fetchWithAuthRetry(
-                "/sale/products/" + existingId, Map.of(), AllegroProductResponse.class);
+        AllegroProductResponse existing;
+        try {
+            existing = restApi.fetchWithAuthRetry(
+                    "/sale/products/" + existingId, Map.of(), AllegroProductResponse.class);
+        } catch (HttpClientException e) {
+            // The 409 already proved nothing was created, so a throttled lookup is safe to retry
+            if (e.getStatusCode() == 429) {
+                throw rateLimited();
+            }
+            throw e;
+        }
         return new ProductSubmission.Duplicate(existingId, existing.eans());
     }
 
@@ -111,7 +120,11 @@ class AllegroProductCreation implements MarketplaceProductCreation {
                 messages.add(message);
             }
         }
-        return messages.isEmpty() ? List.of(e.getResponseBody()) : messages;
+        if (!messages.isEmpty()) {
+            return messages;
+        }
+        String body = e.getResponseBody();
+        return List.of(body == null || body.isBlank() ? "HTTP " + e.getStatusCode() : body);
     }
 
     private JsonNode firstError(HttpClientException e) {
