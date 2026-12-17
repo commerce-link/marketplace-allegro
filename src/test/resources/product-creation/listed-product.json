@@ -1,0 +1,69 @@
+{
+  "id": "0a1b2c3d-merged-product-id",
+  "name": "Zasilacz Testowy CL E6 97536509",
+  "category": {
+    "id": "259437",
+    "similar": []
+  },
+  "parameters": [
+    {
+      "id": "248914",
+      "valuesIds": [
+        "248914_961879"
+      ],
+      "values": null
+    },
+    {
+      "id": "224017",
+      "values": [
+        "Test-X1"
+      ]
+    },
+    {
+      "id": "237206",
+      "values": [
+        "Test-X1"
+      ]
+    },
+    {
+      "id": "18109",
+      "values": [
+        "650"
+      ]
+    },
+    {
+      "id": "215586",
+      "valuesIds": [
+        "215586_270422"
+      ],
+      "values": null
+    },
+    {
+      "id": "225693",
+      "values": [
+        "5900975365096"
+      ]
+    }
+  ],
+  "images": [
+    {
+      "url": "https://a.allegroimg.allegrosandbox.pl/original/11b6e1/dbe5f48040379828c89753b2408f"
+    }
+  ],
+  "description": {
+    "sections": [
+      {
+        "items": [
+          {
+            "type": "TEXT",
+            "content": "<p>Produkt testowy CommerceLink.</p>"
+          }
+        ]
+      }
+    ]
+  },
+  "publication": {
+    "status": "LISTED"
+  },
+  "language": "pl-PL"
+}
