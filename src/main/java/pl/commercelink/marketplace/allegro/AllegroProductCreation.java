@@ -136,8 +136,10 @@ class AllegroProductCreation implements MarketplaceProductCreation {
         if (!messages.isEmpty()) {
             return messages;
         }
-        String body = e.getResponseBody();
-        return List.of(body == null || body.isBlank() ? "HTTP " + e.getStatusCode() : body);
+        // The seller sees the messages: a body without Allegro's errors (e.g. a gateway's page) goes to the log only
+        LOGGER.log(System.Logger.Level.WARNING, "Allegro refused a product proposal: HTTP {0} {1}",
+                e.getStatusCode(), e.getResponseBody());
+        return List.of("HTTP " + e.getStatusCode());
     }
 
     private JsonNode firstError(HttpClientException e) {

@@ -328,15 +328,24 @@ class AllegroProductCreationTest {
     }
 
     @Test
-    void submitKeepsUnparsableValidationBodyAsRejectedMessage() {
+    void submitReportsHttpStatusWhenValidationBodyHasNoErrors() {
         // given
         whenSubmitThrows(422, "<html>gateway said no</html>");
 
         // when
         ProductSubmission result = creation().submit(draft("<p>Opis</p>"));
 
-        // then
-        assertEquals(new ProductSubmission.Rejected(List.of("<html>gateway said no</html>")), result);
+        // then: the seller does not get the gateway's page
+        assertEquals(new ProductSubmission.Rejected(List.of("HTTP 422")), result);
+    }
+
+    @Test
+    void submitPropagatesForbidden() {
+        // given: e.g. a blocked account, which is no fault of the product's data
+        whenSubmitThrows(403, "{\"errors\":[{\"code\":\"AccessDenied\"}]}");
+
+        // when / then
+        assertEquals(403, assertThrows(HttpClientException.class, () -> creation().submit(draft("<p>Opis</p>"))).getStatusCode());
     }
 
     @Test
