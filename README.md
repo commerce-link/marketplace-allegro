@@ -56,7 +56,9 @@ Two sandbox findings drive the duplicate handling. A new product is findable by 
 the same EAN submitted again creates another product with 201. Once indexed, a repeated EAN is answered with 409
 `ProductDuplicate` and `existingProductId` (also when the existing product is still `PROPOSED`), and `submit` returns
 `Duplicate` with the EANs of that product. A 409 can also follow matching producer code, model and image under a
-different EAN, so callers must compare the returned EANs with their own.
+different EAN, so callers must compare the returned EANs with their own. A 409 with no `existingProductId`, or whose
+product then answers 404, is `Rejected` with the conflict's `userMessage`s (or `HTTP 409`): a 409 proves nothing was
+created.
 
 Sandbox smoke test (access token only; it never touches the refresh token kept by `auth.py`):
 

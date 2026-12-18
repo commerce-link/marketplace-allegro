@@ -91,24 +91,37 @@ class AllegroProductCreation implements MarketplaceProductCreation {
         }
     }
 
-    // Allegro answers 409 only once the existing product is indexed; before that a repeated EAN creates a new product
+    // Allegro answers 409 only once the existing product is indexed; before that a repeated EAN creates a new product.
+    // A 409 proves nothing was created, so a conflict that names no readable product is a plain refusal.
     private ProductSubmission duplicate(HttpClientException conflict) {
         String existingId = firstError(conflict).path("metadata").path("existingProductId").asText(null);
         if (existingId == null) {
-            throw conflict;
+            return new ProductSubmission.Rejected(userMessages(conflict));
         }
         AllegroProductResponse existing;
         try {
             existing = restApi.fetchWithAuthRetry(
                     "/sale/products/" + existingId, Map.of(), AllegroProductResponse.class);
         } catch (HttpClientException e) {
-            // The 409 already proved nothing was created, so a throttled lookup is safe to retry
-            if (e.getStatusCode() == 429) {
-                throw rateLimited();
-            }
-            throw e;
+            return switch (e.getStatusCode()) {
+                case 404 -> new ProductSubmission.Rejected(userMessages(conflict));
+                // Safe to retry for the same reason
+                case 429 -> throw rateLimited();
+                default -> throw e;
+            };
         }
         return new ProductSubmission.Duplicate(existingId, existing.eans());
+    }
+
+    private List<String> userMessages(HttpClientException e) {
+        List<String> messages = new ArrayList<>();
+        for (JsonNode error : errors(e)) {
+            String userMessage = error.path("userMessage").asText(null);
+            if (userMessage != null) {
+                messages.add(userMessage);
+            }
+        }
+        return messages.isEmpty() ? List.of("HTTP " + e.getStatusCode()) : messages;
     }
 
     private List<String> messages(HttpClientException e) {

@@ -290,12 +290,41 @@ class AllegroProductCreationTest {
     }
 
     @Test
-    void submitRethrowsConflictWithoutExistingProductId() {
+    void submitRejectsConflictWithoutExistingProductId() {
         // given
-        whenSubmitThrows(409, "{\"errors\":[{\"code\":\"ProductDuplicate\",\"metadata\":{}}]}");
+        whenSubmitThrows(409, "{\"errors\":[{\"code\":\"ProductDuplicate\",\"message\":\"An error\",\"metadata\":{}}]}");
+
+        // when
+        ProductSubmission result = creation().submit(draft("<p>Opis</p>"));
+
+        // then
+        assertEquals(new ProductSubmission.Rejected(List.of("HTTP 409")), result);
+    }
+
+    @Test
+    void submitRejectsConflictWithItsUserMessageWhenTheExistingProductIsGone() throws Exception {
+        // given
+        whenSubmitThrows(409, fixture("duplicate"));
+        when(restApi.fetchWithAuthRetry("/sale/products/" + DUPLICATE_ID, Map.of(), AllegroProductResponse.class))
+                .thenThrow(new HttpClientException(404, "not found"));
+
+        // when
+        ProductSubmission result = creation().submit(draft("<p>Opis</p>"));
+
+        // then
+        assertEquals(new ProductSubmission.Rejected(
+                List.of("Produkt z takimi danymi już istnieje. Skontaktuj się z autorem aplikacji.")), result);
+    }
+
+    @Test
+    void submitPropagatesOtherDuplicateLookupErrors() throws Exception {
+        // given
+        whenSubmitThrows(409, fixture("duplicate"));
+        when(restApi.fetchWithAuthRetry("/sale/products/" + DUPLICATE_ID, Map.of(), AllegroProductResponse.class))
+                .thenThrow(new HttpClientException(500, "boom"));
 
         // when / then
-        assertEquals(409, assertThrows(HttpClientException.class, () -> creation().submit(draft("<p>Opis</p>"))).getStatusCode());
+        assertEquals(500, assertThrows(HttpClientException.class, () -> creation().submit(draft("<p>Opis</p>"))).getStatusCode());
     }
 
     @Test
