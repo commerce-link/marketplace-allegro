@@ -5,6 +5,7 @@ import pl.commercelink.marketplace.api.CategorySuggestion;
 import pl.commercelink.marketplace.api.ContentRules;
 import pl.commercelink.marketplace.api.DictionaryValue;
 import pl.commercelink.marketplace.api.MarketplaceCatalog;
+import pl.commercelink.marketplace.api.MarketplaceCategoryNotFoundException;
 import pl.commercelink.marketplace.api.MarketplaceRateLimitedException;
 import pl.commercelink.marketplace.api.ProductParameter;
 import pl.commercelink.rest.client.HttpClientException;
@@ -22,8 +23,11 @@ class AllegroCatalog implements MarketplaceCatalog {
 
     // Measured in the sandbox on 2026-12-14; the Allegro API does not publish these limits
     private static final int MAX_NAME_LENGTH = 75;
+    // An offer description over 40 000 bytes is rejected with DESCRIPTION_TOO_LONG; a catalog product takes far more
+    private static final int MAX_DESCRIPTION_BYTES = 40_000;
     private static final ContentRules CONTENT_RULES = new ContentRules(
-            400, AllegroOfferExport.MAX_OFFER_IMAGES, MAX_NAME_LENGTH, Set.of("h1", "h2", "p", "ul", "ol", "li", "b"));
+            400, AllegroOfferExport.MAX_OFFER_IMAGES, MAX_NAME_LENGTH, Set.of("h1", "h2", "p", "ul", "ol", "li", "b"),
+            MAX_DESCRIPTION_BYTES);
 
     private final RestApiWithRetry restApi;
     private final AllegroCatalogProducts products;
@@ -53,8 +57,16 @@ class AllegroCatalog implements MarketplaceCatalog {
 
     @Override
     public List<ProductParameter> productParameters(String categoryId) {
-        AllegroCategoryParametersResponse response = call(() -> restApi.fetchWithAuthRetry(
-                "/sale/categories/" + categoryId + "/parameters", Map.of(), AllegroCategoryParametersResponse.class));
+        AllegroCategoryParametersResponse response;
+        try {
+            response = call(() -> restApi.fetchWithAuthRetry(
+                    "/sale/categories/" + categoryId + "/parameters", Map.of(), AllegroCategoryParametersResponse.class));
+        } catch (HttpClientException e) {
+            if (e.getStatusCode() == 404) {
+                throw new MarketplaceCategoryNotFoundException(categoryId);
+            }
+            throw e;
+        }
         if (response.parameters() == null) {
             return List.of();
         }

@@ -11,6 +11,7 @@ import pl.commercelink.marketplace.api.CatalogProduct;
 import pl.commercelink.marketplace.api.CategorySuggestion;
 import pl.commercelink.marketplace.api.ContentRules;
 import pl.commercelink.marketplace.api.DictionaryValue;
+import pl.commercelink.marketplace.api.MarketplaceCategoryNotFoundException;
 import pl.commercelink.marketplace.api.MarketplaceRateLimitedException;
 import pl.commercelink.marketplace.api.ProductParameter;
 import pl.commercelink.rest.client.HttpClientException;
@@ -296,12 +297,27 @@ class AllegroCatalogTest {
     }
 
     @Test
-    void contentRulesMatchSandboxLimits() {
+    void contentRulesLimitDescriptionTo40000Bytes() {
         // when
         ContentRules rules = new AllegroCatalog(restApi).contentRules();
 
         // then
-        assertEquals(new ContentRules(400, 16, 75, Set.of("h1", "h2", "p", "ul", "ol", "li", "b")), rules);
+        assertEquals(new ContentRules(400, 16, 75, Set.of("h1", "h2", "p", "ul", "ol", "li", "b"), 40_000), rules);
+    }
+
+    @Test
+    void productParametersOfUnknownCategoryThrowCategoryNotFound() {
+        // given
+        when(restApi.fetchWithAuthRetry(eq("/sale/categories/999/parameters"), anyMap(),
+                eq(AllegroCategoryParametersResponse.class)))
+                .thenThrow(new HttpClientException(404, "{\"errors\":[{\"code\":\"CategoryNotFound\"}]}"));
+
+        // when
+        MarketplaceCategoryNotFoundException e = assertThrows(MarketplaceCategoryNotFoundException.class,
+                () -> new AllegroCatalog(restApi).productParameters("999"));
+
+        // then
+        assertTrue(e.getMessage().contains("999"));
     }
 
     @Test

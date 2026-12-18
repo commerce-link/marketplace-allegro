@@ -6,6 +6,7 @@ import pl.commercelink.marketplace.api.MarketplaceExportReport;
 import pl.commercelink.marketplace.api.MarketplaceOffer;
 import pl.commercelink.marketplace.api.MarketplaceOffers;
 import pl.commercelink.marketplace.api.MarketplaceOrder;
+import pl.commercelink.marketplace.api.MarketplaceProductCreation;
 import pl.commercelink.marketplace.api.MarketplaceProvider;
 import pl.commercelink.marketplace.api.MarketplaceReturns;
 import pl.commercelink.marketplace.api.ShipmentUpdate;
@@ -22,6 +23,7 @@ class AllegroMarketplaceProvider implements MarketplaceProvider {
     private final AllegroReturns returns;
     private final AllegroOffersListing offersListing;
     private final AllegroCatalog catalog;
+    private final AllegroProductCreation productCreation;
 
     AllegroMarketplaceProvider(RestApiWithRetry restApi) {
         this.ordersImport = new AllegroOrdersImport(restApi);
@@ -30,6 +32,7 @@ class AllegroMarketplaceProvider implements MarketplaceProvider {
         this.returns = new AllegroReturns(restApi);
         this.offersListing = new AllegroOffersListing(restApi);
         this.catalog = new AllegroCatalog(restApi);
+        this.productCreation = new AllegroProductCreation(restApi);
     }
 
     @Override
@@ -81,5 +84,10 @@ class AllegroMarketplaceProvider implements MarketplaceProvider {
     @Override
     public Optional<MarketplaceCatalog> catalog() {
         return Optional.of(catalog);
+    }
+
+    @Override
+    public Optional<MarketplaceProductCreation> productCreation() {
+        return Optional.of(productCreation);
     }
 }

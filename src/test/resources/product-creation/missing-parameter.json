@@ -1,0 +1,16 @@
+{
+  "errors": [
+    {
+      "code": "UnableToCreateProductWithoutAllRequiredParametersException",
+      "message": "Unable to create product without proper values in all required parameters: [224017] in category: 259437",
+      "details": null,
+      "path": "parameters",
+      "userMessage": "Nie można stworzyć produktu bez podania poprawnych wartości wszystkich parametrów wymaganych: [Kod producenta]",
+      "metadata": {
+        "missingParameterNames": "Kod producenta",
+        "missingParameterIds": "224017",
+        "categoryId": "259437"
+      }
+    }
+  ]
+}

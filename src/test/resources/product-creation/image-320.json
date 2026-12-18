@@ -1,0 +1,12 @@
+{
+  "errors": [
+    {
+      "code": "AllImagesRejectedException",
+      "message": "All images got rejected during product creation, reasons = [TOO_SMALL_IMAGE]",
+      "details": null,
+      "path": "parameters",
+      "userMessage": "Żadne ze zdjęć nie spełnia wymagań do stworzenia produktu: niektóre zdjęcia są za małe (dłuższy bok min. 400px)",
+      "metadata": {}
+    }
+  ]
+}

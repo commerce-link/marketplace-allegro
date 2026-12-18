@@ -1,0 +1,10 @@
+{
+  "errors": [
+    {
+      "code": "DownloadError.NotFound",
+      "message": "Image download failed",
+      "userMessage": "Nie można pobrać zdjęcia z adresu 'https://www.gstatic.com/webp/gallery/none.webp'. Serwer ze zdjęciem zwrócił kod HTTP: 404 NOT_FOUND z błędem: ''.",
+      "metadata": {}
+    }
+  ]
+}

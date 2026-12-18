@@ -34,7 +34,31 @@ details return 404 are skipped.
 `requiredForProduct` flag). `contentRules()` holds limits measured in the sandbox (name 75 characters, offer
 images, 400 px minimum longer image side, allowed description tags). Names longer than 75 characters are
 truncated before the category lookup, because Allegro answers such requests with `200` and an empty list instead of an error.
-`productContent()` is not implemented.
+`productContent()` is not implemented. The description limit is 40 000 bytes (not characters): an offer above it is
+rejected with `DESCRIPTION_TOO_LONG`, while the catalog product itself accepts far more. `productParameters` of a
+category Allegro does not know (404) throws `MarketplaceCategoryNotFoundException`.
+
+## Product creation
+
+`productCreation()` returns `AllegroProductCreation` (`MarketplaceProductCreation`):
+
+- `uploadImage` (`POST /sale/images` with `{"url"}`) returns Allegro's own image address, which is the only origin
+  a proposal accepts. A 4xx other than 401 and 429 (e.g. `DownloadError.NotFound`) gives an empty result; 401 is left to
+  the token handling and propagates.
+- `submit` (`POST /sale/product-proposals`, `language` `pl-PL`, `description` omitted when null): 201 is `Submitted`;
+  400/422 is `Rejected` with the `userMessage` of every error (the `message` when there is none); 429 throws
+  `MarketplaceRateLimitedException` (fixed 60 s); anything else propagates, because the outcome is then unknown.
+- `status` (`GET /sale/products/{id}`): `PROPOSED` is `PENDING`, `LISTED` is `LISTED` with the id Allegro answers with
+  (a merged duplicate answers with another product's id), 404 is `NOT_FOUND` (Allegro also removes some accepted
+  products without giving a reason).
+
+Two sandbox findings drive the duplicate handling. A new product is findable by GTIN only after about 32 s; until then
+the same EAN submitted again creates another product with 201. Once indexed, a repeated EAN is answered with 409
+`ProductDuplicate` and `existingProductId` (also when the existing product is still `PROPOSED`), and `submit` returns
+`Duplicate` with the EANs of that product. A 409 can also follow matching producer code, model and image under a
+different EAN, so callers must compare the returned EANs with their own. A 409 with no `existingProductId`, or whose
+product then answers 404, is `Rejected` with the conflict's `userMessage`s (or `HTTP 409`): a 409 proves nothing was
+created.
 
 Sandbox smoke test (access token only; it never touches the refresh token kept by `auth.py`):
 
