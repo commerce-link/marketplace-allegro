@@ -210,7 +210,7 @@ class AllegroProductCreationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {413, 422})
+    @ValueSource(ints = {413, 415, 422})
     void uploadImageIsEmptyWhenAllegroRefusesFile(int status) {
         // given
         whenUploadThrows(status, "refused");
@@ -220,6 +220,17 @@ class AllegroProductCreationTest {
 
         // then
         assertTrue(result.isEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {400, 403, 404, 405, 500})
+    void uploadImageRethrowsRefusalsThatAreNotAboutTheFile(int status) {
+        // given
+        whenUploadThrows(status, "not about the file");
+
+        // when / then
+        HttpClientException e = assertThrows(HttpClientException.class, () -> creation().uploadImage(IMAGE, "image/png"));
+        assertEquals(status, e.getStatusCode());
     }
 
     @Test

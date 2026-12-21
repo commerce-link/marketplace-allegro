@@ -43,8 +43,10 @@ class AllegroProductCreation implements MarketplaceProductCreation {
             if (status == 429) {
                 throw rateLimited();
             }
-            // 401 is not ours to swallow: RestApiWithRetry already refreshed the token once
-            if (status == 401 || status >= 500) {
+            // Only these statuses say something about the file itself (too big, unsupported type, unprocessable).
+            // Anything else (400, 403, 404, 405, 5xx) is about the account, scope or URL, so it must reach the caller
+            // as a target error instead of making every image look refused; 401 was already renewed by RestApiWithRetry.
+            if (status != 413 && status != 415 && status != 422) {
                 throw e;
             }
             LOGGER.log(System.Logger.Level.WARNING, "Allegro refused image ({0}, {1} bytes): HTTP {2} {3}",

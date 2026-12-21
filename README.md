@@ -44,8 +44,10 @@ category Allegro does not know (404) throws `MarketplaceCategoryNotFoundExceptio
 
 - `uploadImage(bytes, contentType)` sends the file (`POST /sale/images` on the upload host, `ALLEGRO_UPLOAD_URL`,
   default `https://upload.allegro.pl`; sandbox `https://upload.allegro.pl.allegrosandbox.pl`) and returns Allegro's own
-  image address, which is the only origin a proposal accepts. A 4xx other than 401 and 429 (e.g. 413, image too big)
-  gives an empty result; 401 is left to the token handling and propagates.
+  image address, which is the only origin a proposal accepts. Only 413, 415 and 422 (Allegro refusing the
+  file itself: too big, unsupported type, unprocessable) give an empty result; 429 throws
+  `MarketplaceRateLimitedException`; every other status (400, 401, 403, 404, 405, 5xx) propagates as `HttpClientException`,
+  because it is not about the image (401 is renewed inside `RestApiWithRetry` first).
 - `submit` (`POST /sale/product-proposals`, `language` `pl-PL`, `description` omitted when null): 201 is `Submitted`;
   400/422 is `Rejected` with the `userMessage` of every error (the `message` when there is none); 429 throws
   `MarketplaceRateLimitedException` (fixed 60 s); anything else propagates, because the outcome is then unknown.
