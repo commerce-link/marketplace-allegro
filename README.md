@@ -42,9 +42,10 @@ category Allegro does not know (404) throws `MarketplaceCategoryNotFoundExceptio
 
 `productCreation()` returns `AllegroProductCreation` (`MarketplaceProductCreation`):
 
-- `uploadImage` (`POST /sale/images` with `{"url"}`) returns Allegro's own image address, which is the only origin
-  a proposal accepts. A 4xx other than 401 and 429 (e.g. `DownloadError.NotFound`) gives an empty result; 401 is left to
-  the token handling and propagates.
+- `uploadImage(bytes, contentType)` sends the file (`POST /sale/images` on the upload host, `ALLEGRO_UPLOAD_URL`,
+  default `https://upload.allegro.pl`; sandbox `https://upload.allegro.pl.allegrosandbox.pl`) and returns Allegro's own
+  image address, which is the only origin a proposal accepts. A 4xx other than 401 and 429 (e.g. 413, image too big)
+  gives an empty result; 401 is left to the token handling and propagates.
 - `submit` (`POST /sale/product-proposals`, `language` `pl-PL`, `description` omitted when null): 201 is `Submitted`;
   400/422 is `Rejected` with the `userMessage` of every error (the `message` when there is none); 429 throws
   `MarketplaceRateLimitedException` (fixed 60 s); anything else propagates, because the outcome is then unknown.
@@ -195,6 +196,7 @@ Smoke test: `mvn test -Dtest=AllegroReturnsSandboxSmokeTest -Dallegro.sandbox.sm
    immediately mark the connection as lost.
 6. E2E in the application: run the app with
    `-DALLEGRO_API_URL=https://api.allegro.pl.allegrosandbox.pl`
+   `-DALLEGRO_UPLOAD_URL=https://upload.allegro.pl.allegrosandbox.pl`
    `-DALLEGRO_TOKEN_URL=https://allegro.pl.allegrosandbox.pl/auth/oauth/token`
    `-DALLEGRO_DEVICE_URL=https://allegro.pl.allegrosandbox.pl/auth/oauth/device`,
    enter the sandbox application's `clientId`/`clientSecret` in the store integrations,

@@ -31,7 +31,7 @@ class AllegroOfferExportSandboxSmokeTest {
                 .defaultHeader("Content-Type", "application/vnd.allegro.public.v1+json")
                 .build();
         AllegroMarketplaceProvider provider = new AllegroMarketplaceProvider(
-                new RestApiWithRetry(restApi, () -> accessToken));
+                new RestApiWithRetry(restApi, () -> accessToken), "https://upload.allegro.pl.allegrosandbox.pl");
         String smokeEan = System.getenv("ALLEGRO_SMOKE_EAN");
         if (smokeEan == null || smokeEan.isBlank()) {
             // when / then

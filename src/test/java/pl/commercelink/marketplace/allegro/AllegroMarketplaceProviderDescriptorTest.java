@@ -13,7 +13,11 @@ import java.util.Map;
 import java.util.ServiceLoader;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class AllegroMarketplaceProviderDescriptorTest {
 
@@ -22,6 +26,7 @@ class AllegroMarketplaceProviderDescriptorTest {
         System.clearProperty("ALLEGRO_API_URL");
         System.clearProperty("ALLEGRO_TOKEN_URL");
         System.clearProperty("ALLEGRO_DEVICE_URL");
+        System.clearProperty("ALLEGRO_UPLOAD_URL");
     }
 
     @Test
@@ -117,6 +122,35 @@ class AllegroMarketplaceProviderDescriptorTest {
 
         // then
         assertInstanceOf(AllegroMarketplaceProvider.class, provider);
+    }
+
+    @Test
+    void providerUploadsImagesToDefaultUploadHost() {
+        // given
+        RestApiWithRetry restApi = mock(RestApiWithRetry.class);
+        when(restApi.postFileWithAuthRetry(any(), any(), any(), eq(AllegroImageResponse.class))).thenReturn(new AllegroImageResponse("loc"));
+        MarketplaceProvider provider = new AllegroMarketplaceProviderDescriptor().create(Map.of(), Map.of("restApi", restApi));
+
+        // when
+        provider.productCreation().orElseThrow().uploadImage(new byte[]{1}, "image/png");
+
+        // then
+        verify(restApi).postFileWithAuthRetry(eq("https://upload.allegro.pl/sale/images"), any(), eq("image/png"), eq(AllegroImageResponse.class));
+    }
+
+    @Test
+    void providerUploadsImagesToConfiguredUploadHost() {
+        // given
+        System.setProperty("ALLEGRO_UPLOAD_URL", "https://upload.allegro.pl.allegrosandbox.pl");
+        RestApiWithRetry restApi = mock(RestApiWithRetry.class);
+        when(restApi.postFileWithAuthRetry(any(), any(), any(), eq(AllegroImageResponse.class))).thenReturn(new AllegroImageResponse("loc"));
+        MarketplaceProvider provider = new AllegroMarketplaceProviderDescriptor().create(Map.of(), Map.of("restApi", restApi));
+
+        // when
+        provider.productCreation().orElseThrow().uploadImage(new byte[]{1}, "image/png");
+
+        // then
+        verify(restApi).postFileWithAuthRetry(eq("https://upload.allegro.pl.allegrosandbox.pl/sale/images"), any(), eq("image/png"), eq(AllegroImageResponse.class));
     }
 
     @Test

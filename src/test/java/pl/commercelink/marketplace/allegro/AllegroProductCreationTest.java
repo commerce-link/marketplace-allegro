@@ -3,6 +3,8 @@ package pl.commercelink.marketplace.allegro;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
@@ -33,6 +35,9 @@ class AllegroProductCreationTest {
     private static final String DUPLICATE_ID = "eb0b8f3c-1323-4c37-afd2-39bea139ec24";
     private static final String CREATED_ID = "f1bd0e4c-a5c5-473e-8b15-cd2bcbb1a4a6";
 
+    private static final String UPLOAD_URL = "https://upload.example";
+    private static final byte[] IMAGE = {1, 2, 3};
+
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Mock
@@ -42,7 +47,7 @@ class AllegroProductCreationTest {
     private ArgumentCaptor<Object> body;
 
     private AllegroProductCreation creation() {
-        return new AllegroProductCreation(restApi);
+        return new AllegroProductCreation(restApi, UPLOAD_URL);
     }
 
     private static String fixture(String name) throws IOException {
@@ -192,28 +197,26 @@ class AllegroProductCreationTest {
     }
 
     @Test
-    void uploadImageReturnsAllegroAddress() throws Exception {
+    void uploadImageSendsBytesToUploadHostAndReturnsAllegroAddress() throws Exception {
         // given
-        when(restApi.postWithAuthRetry(eq("/sale/images"), any(), eq(AllegroImageResponse.class)))
+        when(restApi.postFileWithAuthRetry(eq(UPLOAD_URL + "/sale/images"), eq(IMAGE), eq("image/webp"), eq(AllegroImageResponse.class)))
                 .thenReturn(objectMapper.readValue(fixture("image-uploaded"), AllegroImageResponse.class));
 
         // when
-        Optional<String> result = creation().uploadImage("https://shop.example/a.webp");
+        Optional<String> result = creation().uploadImage(IMAGE, "image/webp");
 
         // then
         assertEquals(Optional.of("https://a.allegroimg.allegrosandbox.pl/original/117ca5/52c78348450cba98e484ffa2bb2e"), result);
-        verify(restApi).postWithAuthRetry(eq("/sale/images"), body.capture(), eq(AllegroImageResponse.class));
-        assertEquals("https://shop.example/a.webp", objectMapper.valueToTree(body.getValue()).get("url").asText());
     }
 
-    @Test
-    void uploadImageIsEmptyWhenAllegroCannotDownload() throws Exception {
+    @ParameterizedTest
+    @ValueSource(ints = {413, 422})
+    void uploadImageIsEmptyWhenAllegroRefusesFile(int status) {
         // given
-        when(restApi.postWithAuthRetry(eq("/sale/images"), any(), eq(AllegroImageResponse.class)))
-                .thenThrow(new HttpClientException(422, fixture("download-not-found")));
+        whenUploadThrows(status, "refused");
 
         // when
-        Optional<String> result = creation().uploadImage("https://shop.example/none.webp");
+        Optional<String> result = creation().uploadImage(IMAGE, "image/png");
 
         // then
         assertTrue(result.isEmpty());
@@ -222,21 +225,34 @@ class AllegroProductCreationTest {
     @Test
     void uploadImagePropagatesUnauthorized() {
         // given
-        when(restApi.postWithAuthRetry(eq("/sale/images"), any(), eq(AllegroImageResponse.class)))
-                .thenThrow(new HttpClientException(401, "expired"));
+        whenUploadThrows(401, "expired");
 
         // when / then
-        assertThrows(HttpClientException.class, () -> creation().uploadImage("https://shop.example/a.webp"));
+        assertThrows(HttpClientException.class, () -> creation().uploadImage(IMAGE, "image/png"));
+    }
+
+    @Test
+    void uploadImagePropagatesServerError() {
+        // given
+        whenUploadThrows(503, "unavailable");
+
+        // when / then
+        HttpClientException e = assertThrows(HttpClientException.class, () -> creation().uploadImage(IMAGE, "image/png"));
+        assertEquals(503, e.getStatusCode());
     }
 
     @Test
     void uploadImageThrowsRateLimitedOn429() {
         // given
-        when(restApi.postWithAuthRetry(eq("/sale/images"), any(), eq(AllegroImageResponse.class)))
-                .thenThrow(new HttpClientException(429, "too many requests"));
+        whenUploadThrows(429, "too many requests");
 
         // when / then
-        assertThrows(MarketplaceRateLimitedException.class, () -> creation().uploadImage("https://shop.example/a.webp"));
+        assertThrows(MarketplaceRateLimitedException.class, () -> creation().uploadImage(IMAGE, "image/png"));
+    }
+
+    private void whenUploadThrows(int status, String body) {
+        when(restApi.postFileWithAuthRetry(eq(UPLOAD_URL + "/sale/images"), any(), any(), eq(AllegroImageResponse.class)))
+                .thenThrow(new HttpClientException(status, body));
     }
 
     @Test

@@ -33,7 +33,7 @@ class AllegroSandboxSmokeTest {
                 .defaultHeader("Content-Type", "application/vnd.allegro.public.v1+json")
                 .build();
         AllegroMarketplaceProvider provider = new AllegroMarketplaceProvider(
-                new RestApiWithRetry(restApi, () -> accessToken));
+                new RestApiWithRetry(restApi, () -> accessToken), "https://upload.allegro.pl.allegrosandbox.pl");
 
         // when
         List<MarketplaceOrder> orders = provider.fetchOrders();
