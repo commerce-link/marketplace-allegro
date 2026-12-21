@@ -25,28 +25,32 @@ class AllegroProductCreation implements MarketplaceProductCreation {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final RestApiWithRetry restApi;
+    private final String uploadUrl;
 
-    AllegroProductCreation(RestApiWithRetry restApi) {
+    AllegroProductCreation(RestApiWithRetry restApi, String uploadUrl) {
         this.restApi = restApi;
+        this.uploadUrl = uploadUrl;
     }
 
     @Override
-    public Optional<String> uploadImage(String sourceUrl) {
+    public Optional<String> uploadImage(byte[] content, String contentType) {
         try {
-            AllegroImageResponse response = restApi.postWithAuthRetry(
-                    "/sale/images", Map.of("url", sourceUrl), AllegroImageResponse.class);
+            AllegroImageResponse response = restApi.postFileWithAuthRetry(
+                    uploadUrl + "/sale/images", content, contentType, AllegroImageResponse.class);
             return Optional.ofNullable(response.location());
         } catch (HttpClientException e) {
             int status = e.getStatusCode();
             if (status == 429) {
                 throw rateLimited();
             }
-            // 401 is not ours to swallow: RestApiWithRetry already refreshed the token once
-            if (status == 401 || status >= 500) {
+            // Only these statuses say something about the file itself (too big, unsupported type, unprocessable).
+            // Anything else (400, 403, 404, 405, 5xx) is about the account, scope or URL, so it must reach the caller
+            // as a target error instead of making every image look refused; 401 was already renewed by RestApiWithRetry.
+            if (status != 413 && status != 415 && status != 422) {
                 throw e;
             }
-            LOGGER.log(System.Logger.Level.WARNING, "Allegro refused image {0}: HTTP {1} {2}",
-                    sourceUrl, status, e.getResponseBody());
+            LOGGER.log(System.Logger.Level.WARNING, "Allegro refused image ({0}, {1} bytes): HTTP {2} {3}",
+                    contentType, content.length, status, e.getResponseBody());
             return Optional.empty();
         }
     }

@@ -13,6 +13,7 @@ import java.util.Objects;
 public class AllegroMarketplaceProviderDescriptor implements MarketplaceProviderDescriptor {
 
     static final String DEFAULT_API_URL = "https://api.allegro.pl";
+    static final String DEFAULT_UPLOAD_URL = "https://upload.allegro.pl";
     static final String DEFAULT_TOKEN_URL = "https://allegro.pl/auth/oauth/token";
     static final String DEFAULT_DEVICE_URL = "https://allegro.pl/auth/oauth/device";
     static final String ACCEPT_HEADER = "application/vnd.allegro.public.v1+json";
@@ -58,7 +59,7 @@ public class AllegroMarketplaceProviderDescriptor implements MarketplaceProvider
     public MarketplaceProvider create(Map<String, String> configuration, Map<String, Object> context) {
         RestApiWithRetry restApi = (RestApiWithRetry) Objects.requireNonNull(
                 context.get("restApi"), "restApi missing in provider context");
-        return new AllegroMarketplaceProvider(restApi);
+        return new AllegroMarketplaceProvider(restApi, resolve("ALLEGRO_UPLOAD_URL", DEFAULT_UPLOAD_URL));
     }
 
     @Override

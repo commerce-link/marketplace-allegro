@@ -25,14 +25,14 @@ class AllegroMarketplaceProvider implements MarketplaceProvider {
     private final AllegroCatalog catalog;
     private final AllegroProductCreation productCreation;
 
-    AllegroMarketplaceProvider(RestApiWithRetry restApi) {
+    AllegroMarketplaceProvider(RestApiWithRetry restApi, String uploadUrl) {
         this.ordersImport = new AllegroOrdersImport(restApi);
         this.lifecycleHandler = new AllegroOrderLifecycleEventHandler(restApi);
         this.offerExport = new AllegroOfferExport(restApi);
         this.returns = new AllegroReturns(restApi);
         this.offersListing = new AllegroOffersListing(restApi);
         this.catalog = new AllegroCatalog(restApi);
-        this.productCreation = new AllegroProductCreation(restApi);
+        this.productCreation = new AllegroProductCreation(restApi, uploadUrl);
     }
 
     @Override
